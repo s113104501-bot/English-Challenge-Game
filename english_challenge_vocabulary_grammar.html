@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Challenge: Vocabulary & Grammar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- HTML2PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Nunito:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0fdf4;
+            color: #1f2937;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .english-font {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-active:active {
+            transform: translateY(1px);
+        }
+
+        /* Print styles for native fallback */
+        @media print {
+            body { background: white; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .page-break { page-break-before: always; }
+            .result-container { box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #86efac; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4ade80; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        // Custom Icon wrapper to prevent React DOM mutation errors (NotFound: Node.removeChild)
+        const Icon = ({ name, className }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                if (ref.current) {
+                    ref.current.innerHTML = `<i data-lucide="${name}" class="${className || ''}"></i>`;
+                    if (window.lucide) {
+                        window.lucide.createIcons({
+                            root: ref.current
+                        });
+                    }
+                }
+            }, [name, className]);
+            return <span ref={ref} style={{ display: 'contents' }}></span>;
+        };
+
+        // --- Question Bank ---
+        const initialQuestions = [
+            // SCENARIO - EASY
+            { id: 's_e_1', stage: 'scenario', difficulty: 'Easy', text: 'It is raining outside. You should take your _____ before you leave.', options: ['umbrella', 'sunglasses', 'bicycle', 'homework'], correct: 'umbrella', explanation: '"Umbrella" is used to protect against rain.' },
+            { id: 's_e_2', stage: 'scenario', difficulty: 'Easy', text: 'I am very hungry. Let\'s go to the _____ to get some food.', options: ['restaurant', 'library', 'hospital', 'post office'], correct: 'restaurant', explanation: 'A "restaurant" is a place where you can eat food.' },
+            { id: 's_e_3', stage: 'scenario', difficulty: 'Easy', text: 'My father drives a _____ to work every day. It has four wheels.', options: ['car', 'bicycle', 'train', 'airplane'], correct: 'car', explanation: 'A "car" is a vehicle with four wheels.' },
+            { id: 's_e_4', stage: 'scenario', difficulty: 'Easy', text: 'Please turn off the _____ before you go to sleep.', options: ['light', 'window', 'door', 'table'], correct: 'light', explanation: 'You turn off the "light" to make the room dark for sleeping.' },
+            { id: 's_e_5', stage: 'scenario', difficulty: 'Easy', text: 'I need to buy some fresh fruit. Let\'s go to the _____.', options: ['supermarket', 'school', 'bank', 'park'], correct: 'supermarket', explanation: 'A "supermarket" is where you buy food and fruit.' },
+            { id: 's_e_6', stage: 'scenario', difficulty: 'Easy', text: 'The _____ is shining brightly in the sky today. It is very hot.', options: ['sun', 'moon', 'star', 'cloud'], correct: 'sun', explanation: 'The "sun" shines brightly and makes the day hot.' },
+            { id: 's_e_7', stage: 'scenario', difficulty: 'Easy', text: 'My sister likes to read _____ in her free time.', options: ['books', 'water', 'shoes', 'music'], correct: 'books', explanation: 'You read "books".' },
+            { id: 's_e_8', stage: 'scenario', difficulty: 'Easy', text: 'We use a _____ to write on paper.', options: ['pen', 'ruler', 'eraser', 'bag'], correct: 'pen', explanation: 'A "pen" is a tool used for writing.' },
+            { id: 's_e_9', stage: 'scenario', difficulty: 'Easy', text: 'I am thirsty. I want to drink some _____.', options: ['water', 'bread', 'meat', 'rice'], correct: 'water', explanation: 'You drink "water" when you are thirsty.' },
+            { id: 's_e_10', stage: 'scenario', difficulty: 'Easy', text: 'We watch _____ in the living room every night.', options: ['television', 'refrigerator', 'washing machine', 'stove'], correct: 'television', explanation: 'A "television" is usually watched in the living room.' },
+            { id: 's_e_11', stage: 'scenario', difficulty: 'Easy', text: 'The _____ is very cold today. You should wear a heavy jacket.', options: ['weather', 'time', 'color', 'music'], correct: 'weather', explanation: 'You wear a jacket when the "weather" is cold.' },
+            { id: 's_e_12', stage: 'scenario', difficulty: 'Easy', text: 'My brother is a student. He goes to _____ from Monday to Friday.', options: ['school', 'hospital', 'restaurant', 'supermarket'], correct: 'school', explanation: 'Students go to "school".' },
+            { id: 's_e_13', stage: 'scenario', difficulty: 'Easy', text: 'Monkeys love to eat _____. They are yellow and sweet.', options: ['bananas', 'apples', 'tomatoes', 'carrots'], correct: 'bananas', explanation: '"Bananas" are yellow and loved by monkeys.' },
+            { id: 's_e_14', stage: 'scenario', difficulty: 'Easy', text: 'You can buy stamps and send letters at the _____.', options: ['post office', 'bank', 'library', 'police station'], correct: 'post office', explanation: 'A "post office" handles stamps and letters.' },
+            { id: 's_e_15', stage: 'scenario', difficulty: 'Easy', text: 'It is very dark in here. Please turn on the _____.', options: ['light', 'water', 'television', 'computer'], correct: 'light', explanation: 'You turn on the "light" when it is dark.' },
+            { id: 's_e_16', stage: 'scenario', difficulty: 'Easy', text: 'I use a _____ to call my friends and play games.', options: ['cellphone', 'notebook', 'dictionary', 'ruler'], correct: 'cellphone', explanation: 'A "cellphone" is used for calling and gaming.' },
+            { id: 's_e_17', stage: 'scenario', difficulty: 'Easy', text: 'The _____ teaches English in my class. She is very nice.', options: ['teacher', 'doctor', 'singer', 'driver'], correct: 'teacher', explanation: 'A "teacher" teaches subjects in a class.' },
+            { id: 's_e_18', stage: 'scenario', difficulty: 'Easy', text: 'I want to wash my hands. Where is the _____?', options: ['bathroom', 'bedroom', 'kitchen', 'living room'], correct: 'bathroom', explanation: 'You wash your hands in the "bathroom".' },
+            { id: 's_e_19', stage: 'scenario', difficulty: 'Easy', text: 'My favorite color is _____, like the sky and the ocean.', options: ['blue', 'red', 'yellow', 'green'], correct: 'blue', explanation: 'The sky and ocean are "blue".' },
+            { id: 's_e_20', stage: 'scenario', difficulty: 'Easy', text: 'We sleep in a _____ when we go camping in the mountains.', options: ['tent', 'house', 'hotel', 'car'], correct: 'tent', explanation: 'People sleep in a "tent" while camping.' },
+            
+            // SCENARIO - NORMAL
+            { id: 's_n_1', stage: 'scenario', difficulty: 'Normal', text: 'The department store is having a huge sale. Everything is half price! Mary should bring plenty of _____ if she wants to buy a lot.', options: ['money', 'friends', 'water', 'time'], correct: 'money', explanation: 'To buy things at a sale, you need "money".' },
+            { id: 's_n_2', stage: 'scenario', difficulty: 'Normal', text: 'Tom missed the bus this morning, so he had to _____ all the way to school. He was very tired.', options: ['run', 'sleep', 'eat', 'sing'], correct: 'run', explanation: 'Because he missed the bus and got tired, "run" is the logical action.' },
+            { id: 's_n_3', stage: 'scenario', difficulty: 'Normal', text: 'Jenny wants to stay healthy. She exercises every day and eats a lot of _____.', options: ['vegetables', 'candy', 'ice cream', 'fried chicken'], correct: 'vegetables', explanation: '"Vegetables" are part of a healthy diet.' },
+            { id: 's_n_4', stage: 'scenario', difficulty: 'Normal', text: 'The weather forecast says a typhoon is coming tomorrow. We should _____ our trip to the beach.', options: ['cancel', 'enjoy', 'plan', 'start'], correct: 'cancel', explanation: 'A typhoon is dangerous, so you should "cancel" a beach trip.' },
+            { id: 's_n_5', stage: 'scenario', difficulty: 'Normal', text: 'David couldn\'t find his keys anywhere. He looked under the sofa, in his bag, and even in the kitchen. He was feeling very _____.', options: ['worried', 'excited', 'bored', 'happy'], correct: 'worried', explanation: 'Losing keys usually makes someone feel "worried".' },
+            { id: 's_n_6', stage: 'scenario', difficulty: 'Normal', text: 'Although the restaurant was very crowded, the waiter was still very _____ and smiled at everyone.', options: ['polite', 'angry', 'lazy', 'sad'], correct: 'polite', explanation: 'Smiling at customers despite being busy shows one is "polite".' },
+            { id: 's_n_7', stage: 'scenario', difficulty: 'Normal', text: 'If you don\'t know the meaning of this word, you can look it up in the _____.', options: ['dictionary', 'newspaper', 'menu', 'map'], correct: 'dictionary', explanation: 'A "dictionary" is used to find the meanings of words.' },
+            { id: 's_n_8', stage: 'scenario', difficulty: 'Normal', text: 'The movie was so _____ that many people fell asleep before it finished.', options: ['boring', 'exciting', 'funny', 'scary'], correct: 'boring', explanation: 'If people fall asleep, the movie is likely "boring".' },
+            { id: 's_n_9', stage: 'scenario', difficulty: 'Normal', text: 'The sign says "No Parking," so we must _____ our car somewhere else.', options: ['leave', 'wash', 'buy', 'sell'], correct: 'leave', explanation: 'If you cannot park, you must "leave" your car elsewhere.' },
+            { id: 's_n_10', stage: 'scenario', difficulty: 'Normal', text: 'To stay healthy, doctors suggest that people should drink at least eight _____ of water a day.', options: ['glasses', 'boxes', 'pieces', 'slices'], correct: 'glasses', explanation: 'Water is measured in "glasses".' },
+            { id: 's_n_11', stage: 'scenario', difficulty: 'Normal', text: 'It is very dangerous to use your phone while you are _____. You might have an accident.', options: ['driving', 'sleeping', 'eating', 'reading'], correct: 'driving', explanation: '"Driving" while using a phone causes accidents.' },
+            { id: 's_n_12', stage: 'scenario', difficulty: 'Normal', text: 'Because of the heavy snow, all the _____ at the airport were delayed or canceled.', options: ['flights', 'trains', 'buses', 'ships'], correct: 'flights', explanation: 'Airports deal with "flights".' },
+            { id: 's_n_13', stage: 'scenario', difficulty: 'Normal', text: 'We need to buy some ingredients for the cake, such as flour, eggs, and _____.', options: ['sugar', 'beef', 'garlic', 'onions'], correct: 'sugar', explanation: '"Sugar" is a common ingredient in cakes.' },
+            { id: 's_n_14', stage: 'scenario', difficulty: 'Normal', text: 'The museum is closed on Mondays, so we will have to _____ our visit until Tuesday.', options: ['delay', 'finish', 'start', 'forget'], correct: 'delay', explanation: 'If it is closed today, you must "delay" it until it is open.' },
+            { id: 's_n_15', stage: 'scenario', difficulty: 'Normal', text: 'If you have a high fever and a bad cough, you should _____ a doctor right away.', options: ['see', 'hear', 'smell', 'taste'], correct: 'see', explanation: 'The common phrase is to "see" a doctor.' },
+            { id: 's_n_16', stage: 'scenario', difficulty: 'Normal', text: 'She couldn\'t read the menu because she forgot to bring her _____.', options: ['glasses', 'keys', 'wallet', 'phone'], correct: 'glasses', explanation: '"Glasses" are used to help people read.' },
+            { id: 's_n_17', stage: 'scenario', difficulty: 'Normal', text: 'The math test was so _____ that almost half of the class failed it.', options: ['difficult', 'easy', 'interesting', 'funny'], correct: 'difficult', explanation: 'Failing a test implies it was very "difficult".' },
+            { id: 's_n_18', stage: 'scenario', difficulty: 'Normal', text: 'Before you travel to a foreign country, you need to exchange your _____ at the bank.', options: ['money', 'clothes', 'tickets', 'bags'], correct: 'money', explanation: 'You exchange foreign "money" (currency) before traveling.' },
+            { id: 's_n_19', stage: 'scenario', difficulty: 'Normal', text: 'Everyone was surprised when the shy boy _____ loudly in front of the whole school.', options: ['sang', 'slept', 'cried', 'smiled'], correct: 'sang', explanation: 'A shy boy doing something "loudly" in front of everyone implies he "sang".' },
+            { id: 's_n_20', stage: 'scenario', difficulty: 'Normal', text: 'Please remember to _____ the door when you leave the house to keep it safe.', options: ['lock', 'open', 'break', 'paint'], correct: 'lock', explanation: 'You "lock" a door to keep a house safe.' },
+
+            // SCENARIO - HARD
+            { id: 's_h_1', stage: 'scenario', difficulty: 'Hard', text: 'John looked at his completely burnt toast and heavily delayed train schedule. He sighed and said, "Well, this is an absolutely perfect start to my wonderful day." How does John really feel?', options: ['Annoyed', 'Excited', 'Grateful', 'Optimistic'], correct: 'Annoyed', explanation: 'John is using sarcasm. His burnt toast and delayed train make him "annoyed", not happy.' },
+            { id: 's_h_2', stage: 'scenario', difficulty: 'Hard', text: 'Sarah hesitated before walking into the audition room. Her palms were sweating and she kept reviewing the script in her head. We can infer that Sarah is feeling quite _____.', options: ['nervous', 'confident', 'exhausted', 'indifferent'], correct: 'nervous', explanation: 'Sweaty palms and reviewing the script indicate she is "nervous".' },
+            { id: 's_h_3', stage: 'scenario', difficulty: 'Hard', text: '"I wouldn\'t eat that if I were you," Mike whispered, glancing suspiciously at the strange, green soup served at the cafeteria. Mike is implying that the soup is likely _____.', options: ['disgusting or unsafe', 'delicious and healthy', 'too expensive', 'very spicy'], correct: 'disgusting or unsafe', explanation: 'Warning someone not to eat something while looking suspiciously implies it is "unsafe or disgusting".' },
+            { id: 's_h_4', stage: 'scenario', difficulty: 'Hard', text: 'Despite the heavy rain and strong winds, the marathon runner refused to quit, pushing through the pain in his legs. This shows his immense _____.', options: ['determination', 'carelessness', 'confusion', 'arrogance'], correct: 'determination', explanation: 'Refusing to quit despite pain and bad weather shows strong "determination".' },
+            { id: 's_h_5', stage: 'scenario', difficulty: 'Hard', text: 'When the teacher announced the surprise pop quiz, a collective groan echoed through the classroom. The students\' reaction suggests they were _____.', options: ['unprepared and unhappy', 'thrilled and ready', 'confused but curious', 'completely silent'], correct: 'unprepared and unhappy', explanation: 'A groan in response to a surprise quiz indicates being "unprepared and unhappy".' },
+            { id: 's_h_6', stage: 'scenario', difficulty: 'Hard', text: 'The manager\'s decision to cut salaries was met with fierce opposition from the staff. They immediately organized a strike to demand fair treatment. The staff\'s attitude towards the decision is _____.', options: ['hostile', 'supportive', 'neutral', 'indifferent'], correct: 'hostile', explanation: 'Fierce opposition and a strike indicate a "hostile" attitude.' },
+            { id: 's_h_7', stage: 'scenario', difficulty: 'Hard', text: '"It\'s not exactly my cup of tea," she said politely when asked about the abstract art exhibition. What does she mean?', options: ['She doesn\'t really like it.', 'She wants to drink tea.', 'She loves the exhibition.', 'She is an artist.'], correct: 'She doesn\'t really like it.', explanation: '"Not my cup of tea" is an idiom meaning you don\'t prefer or like something.' },
+            { id: 's_h_8', stage: 'scenario', difficulty: 'Hard', text: 'The ancient ruins, though worn by centuries of wind and rain, still stood majestically on the hill, a testament to the civilization\'s former glory. The ruins are described as _____.', options: ['impressive', 'modern', 'destroyed', 'unimportant'], correct: 'impressive', explanation: 'Standing "majestically" implies they are "impressive" despite their age.' },
+            { id: 's_h_9', stage: 'scenario', difficulty: 'Hard', text: '"Oh, fantastic. Another flat tire," Peter muttered as he stood in the pouring rain. Peter is feeling _____.', options: ['frustrated', 'delighted', 'curious', 'thankful'], correct: 'frustrated', explanation: 'Using sarcasm like "fantastic" during a bad event shows he is "frustrated".' },
+            { id: 's_h_10', stage: 'scenario', difficulty: 'Hard', text: 'The politician\'s speech was full of empty promises and vague statements, leaving the audience feeling completely _____.', options: ['unconvinced', 'enlightened', 'entertained', 'motivated'], correct: 'unconvinced', explanation: 'Empty promises usually leave people "unconvinced" or doubting.' },
+            { id: 's_h_11', stage: 'scenario', difficulty: 'Hard', text: 'Mary smiled tightly and said, "Your piano playing is certainly... unique." We can infer Mary thinks the playing is _____.', options: ['unpleasant', 'professional', 'beautiful', 'perfect'], correct: 'unpleasant', explanation: 'A tight smile and the hesitation before "unique" implies a polite way of saying it was "unpleasant".' },
+            { id: 's_h_12', stage: 'scenario', difficulty: 'Hard', text: 'Despite the restaurant\'s elegant decor and high prices, the food was remarkably mediocre. The restaurant is described as _____.', options: ['overrated', 'excellent', 'affordable', 'traditional'], correct: 'overrated', explanation: 'High prices but mediocre food means it is not as good as its reputation ("overrated").' },
+            { id: 's_h_13', stage: 'scenario', difficulty: 'Hard', text: '"I suppose I could help you with your project," he sighed, rolling his eyes as he picked up the pen. His attitude is _____.', options: ['reluctant', 'enthusiastic', 'terrified', 'aggressive'], correct: 'reluctant', explanation: 'Sighing and rolling eyes indicates he doesn\'t really want to do it ("reluctant").' },
+            { id: 's_h_14', stage: 'scenario', difficulty: 'Hard', text: 'The sudden drop in temperature and the darkening sky were clear indications that a severe storm was _____.', options: ['imminent', 'over', 'impossible', 'weak'], correct: 'imminent', explanation: 'These are warning signs that a storm is about to happen soon ("imminent").' },
+            { id: 's_h_15', stage: 'scenario', difficulty: 'Hard', text: 'The advertisement claimed the cream would erase all wrinkles overnight, a promise that most rational people found highly _____.', options: ['dubious', 'reliable', 'proven', 'exciting'], correct: 'dubious', explanation: 'An impossible promise like erasing wrinkles overnight is doubtful ("dubious").' },
+            { id: 's_h_16', stage: 'scenario', difficulty: 'Hard', text: 'She gracefully ignored his rude comment and seamlessly changed the subject. Her reaction was _____.', options: ['tactful', 'furious', 'hysterical', 'childish'], correct: 'tactful', explanation: 'Handling a rude situation gracefully without causing a scene is being "tactful".' },
+            { id: 's_h_17', stage: 'scenario', difficulty: 'Hard', text: 'The teacher\'s monotonous voice combined with the stuffy room made it nearly impossible for the students to stay _____.', options: ['alert', 'asleep', 'confused', 'bored'], correct: 'alert', explanation: 'A boring voice and stuffy room makes you sleepy, meaning it is hard to stay awake and "alert".' },
+            { id: 's_h_18', stage: 'scenario', difficulty: 'Hard', text: '"Don\'t worry, I only broke your favorite mug, lost your keys, and crashed your car," his brother grinned. The tone is _____.', options: ['sarcastic', 'sincere', 'apologetic', 'fearful'], correct: 'sarcastic', explanation: 'Grinning while listing disasters and saying "don\'t worry" is clearly "sarcastic".' },
+            { id: 's_h_19', stage: 'scenario', difficulty: 'Hard', text: 'The intricately carved wooden box had been passed down through generations, making it a priceless family _____.', options: ['heirloom', 'burden', 'secret', 'tragedy'], correct: 'heirloom', explanation: 'A valuable item passed down in a family is called an "heirloom".' },
+            { id: 's_h_20', stage: 'scenario', difficulty: 'Hard', text: 'Her constant complaining about the minor inconveniences of the luxury resort was extremely _____ to the other guests.', options: ['irritating', 'amusing', 'helpful', 'invisible'], correct: 'irritating', explanation: 'Constant complaining about small things is usually annoying or "irritating" to others.' },
+
+            // GRAMMAR - EASY
+            { id: 'g_e_1', stage: 'grammar', difficulty: 'Easy', text: 'He _____ to school every day.', options: ['goes', 'go', 'going', 'gone'], correct: 'goes', explanation: 'For third-person singular (He) in present simple, use "goes".' },
+            { id: 'g_e_2', stage: 'grammar', difficulty: 'Easy', text: 'They _____ playing basketball right now.', options: ['are', 'is', 'am', 'be'], correct: 'are', explanation: 'For plural subjects (They) in present continuous, use "are".' },
+            { id: 'g_e_3', stage: 'grammar', difficulty: 'Easy', text: 'I _____ a good movie on TV last night.', options: ['saw', 'see', 'seeing', 'seen'], correct: 'saw', explanation: '"Last night" indicates past tense, so use "saw".' },
+            { id: 'g_e_4', stage: 'grammar', difficulty: 'Easy', text: 'She is _____ than her brother.', options: ['taller', 'tall', 'tallest', 'more tall'], correct: 'taller', explanation: 'When comparing two people (than), use the comparative form "taller".' },
+            { id: 'g_e_5', stage: 'grammar', difficulty: 'Easy', text: 'We don\'t have _____ milk left in the fridge.', options: ['any', 'some', 'many', 'a'], correct: 'any', explanation: 'In negative sentences, use "any" for uncountable nouns.' },
+            { id: 'g_e_6', stage: 'grammar', difficulty: 'Easy', text: 'Listen! The birds _____ beautifully in the trees.', options: ['are singing', 'sing', 'sang', 'sings'], correct: 'are singing', explanation: '"Listen!" implies the action is happening right now (present continuous).' },
+            { id: 'g_e_7', stage: 'grammar', difficulty: 'Easy', text: 'My birthday is _____ October.', options: ['in', 'on', 'at', 'of'], correct: 'in', explanation: 'Use "in" before months.' },
+            { id: 'g_e_8', stage: 'grammar', difficulty: 'Easy', text: '_____ you like to drink some tea?', options: ['Would', 'Do', 'Are', 'Have'], correct: 'Would', explanation: '"Would you like..." is the polite way to offer something.' },
+            { id: 'g_e_9', stage: 'grammar', difficulty: 'Easy', text: 'He _____ a book when the phone rang.', options: ['was reading', 'reads', 'has read', 'will read'], correct: 'was reading', explanation: 'Past continuous is used for an action interrupted by another action in the past.' },
+            { id: 'g_e_10', stage: 'grammar', difficulty: 'Easy', text: 'There _____ an apple and two oranges on the table.', options: ['is', 'are', 'was', 'were'], correct: 'is', explanation: 'When listing items with "There is/are", the verb matches the first item (an apple = is).' },
+            { id: 'g_e_11', stage: 'grammar', difficulty: 'Easy', text: 'I have lived in Taipei _____ ten years.', options: ['for', 'since', 'in', 'at'], correct: 'for', explanation: 'Use "for" with a duration or period of time.' },
+            { id: 'g_e_12', stage: 'grammar', difficulty: 'Easy', text: '_____ you ever been to Japan?', options: ['Have', 'Do', 'Are', 'Did'], correct: 'Have', explanation: 'Present perfect tense asks about life experiences ("Have you ever...").' },
+            { id: 'g_e_13', stage: 'grammar', difficulty: 'Easy', text: 'She plays the piano very _____.', options: ['well', 'good', 'nice', 'beautiful'], correct: 'well', explanation: '"Well" is an adverb describing how she plays. "Good" is an adjective.' },
+            { id: 'g_e_14', stage: 'grammar', difficulty: 'Easy', text: 'They _____ to the park yesterday afternoon.', options: ['went', 'go', 'goes', 'going'], correct: 'went', explanation: '"Yesterday" indicates the simple past tense.' },
+            { id: 'g_e_15', stage: 'grammar', difficulty: 'Easy', text: 'This is the _____ building in the city.', options: ['tallest', 'taller', 'tall', 'most tall'], correct: 'tallest', explanation: 'Comparing one thing to all others requires the superlative form ("tallest").' },
+            { id: 'g_e_16', stage: 'grammar', difficulty: 'Easy', text: 'My father usually _____ coffee in the morning.', options: ['drinks', 'drink', 'drank', 'is drinking'], correct: 'drinks', explanation: '"Usually" indicates a routine, taking the present simple tense.' },
+            { id: 'g_e_17', stage: 'grammar', difficulty: 'Easy', text: 'Please give _____ the book.', options: ['me', 'I', 'my', 'mine'], correct: 'me', explanation: '"Give" requires an object pronoun like "me".' },
+            { id: 'g_e_18', stage: 'grammar', difficulty: 'Easy', text: 'The cat is hiding _____ the bed.', options: ['under', 'on', 'above', 'between'], correct: 'under', explanation: 'Cats typically hide beneath things, meaning "under".' },
+            { id: 'g_e_19', stage: 'grammar', difficulty: 'Easy', text: 'We _____ go to school on Sundays.', options: ['don\'t', 'doesn\'t', 'aren\'t', 'isn\'t'], correct: 'don\'t', explanation: 'With the subject "We", use "don\'t" for negative present simple.' },
+            { id: 'g_e_20', stage: 'grammar', difficulty: 'Easy', text: '_____ is your favorite color, red or blue?', options: ['Which', 'Who', 'Where', 'When'], correct: 'Which', explanation: '"Which" is used to ask for a choice between specific options.' },
+
+            // GRAMMAR - NORMAL
+            { id: 'g_n_1', stage: 'grammar', difficulty: 'Normal', text: 'If it rains tomorrow, we _____ at home and watch a movie.', options: ['will stay', 'stayed', 'stay', 'would stay'], correct: 'will stay', explanation: 'First conditional: If + present simple, will + base verb.' },
+            { id: 'g_n_2', stage: 'grammar', difficulty: 'Normal', text: 'Have you finished _____ your room yet? It looks very clean!', options: ['cleaning', 'to clean', 'clean', 'cleaned'], correct: 'cleaning', explanation: 'The verb "finish" is followed by a gerund (V-ing).' },
+            { id: 'g_n_3', stage: 'grammar', difficulty: 'Normal', text: 'The book _____ I bought yesterday is very interesting.', options: ['which', 'who', 'where', 'what'], correct: 'which', explanation: 'Use the relative pronoun "which" or "that" for things (The book).' },
+            { id: 'g_n_4', stage: 'grammar', difficulty: 'Normal', text: 'My mother made me _____ my homework before playing video games.', options: ['do', 'to do', 'doing', 'done'], correct: 'do', explanation: 'The causative verb "make" is followed by an object and a base verb (do).' },
+            { id: 'g_n_5', stage: 'grammar', difficulty: 'Normal', text: 'By the time we got to the station, the train _____ already left.', options: ['had', 'has', 'was', 'have'], correct: 'had', explanation: 'Past perfect (had left) is used for an action that happened before another past action (got).' },
+            { id: 'g_n_6', stage: 'grammar', difficulty: 'Normal', text: 'I am looking forward _____ you soon.', options: ['to seeing', 'to see', 'seeing', 'see'], correct: 'to seeing', explanation: 'The phrase "look forward to" is followed by a gerund (V-ing).' },
+            { id: 'g_n_7', stage: 'grammar', difficulty: 'Normal', text: 'This is the restaurant _____ we had dinner last week.', options: ['where', 'which', 'when', 'who'], correct: 'where', explanation: 'Use "where" as a relative adverb for a place.' },
+            { id: 'g_n_8', stage: 'grammar', difficulty: 'Normal', text: 'You should give up _____ because it is bad for your health.', options: ['smoking', 'to smoke', 'smoke', 'smoked'], correct: 'smoking', explanation: '"Give up" is a phrasal verb followed by a gerund.' },
+            { id: 'g_n_9', stage: 'grammar', difficulty: 'Normal', text: '_____ the heavy traffic, we arrived at the concert on time.', options: ['Despite', 'Because', 'Although', 'Since'], correct: 'Despite', explanation: '"Despite" is a preposition followed by a noun phrase (the heavy traffic), showing contrast.' },
+            { id: 'g_n_10', stage: 'grammar', difficulty: 'Normal', text: 'If I had known you were coming, I _____ a cake.', options: ['would have baked', 'will bake', 'baked', 'bake'], correct: 'would have baked', explanation: 'Third conditional (past unreal) uses past perfect in the "if" clause and "would have + V3" in the main clause.' },
+            { id: 'g_n_11', stage: 'grammar', difficulty: 'Normal', text: 'The boy _____ father is a doctor wants to study medicine too.', options: ['whose', 'who', 'whom', 'which'], correct: 'whose', explanation: '"Whose" is used as a possessive relative pronoun.' },
+            { id: 'g_n_12', stage: 'grammar', difficulty: 'Normal', text: 'Do you know where _____?', options: ['he lives', 'does he live', 'he live', 'did he live'], correct: 'he lives', explanation: 'In an embedded question, the word order returns to subject + verb (he lives).' },
+            { id: 'g_n_13', stage: 'grammar', difficulty: 'Normal', text: 'Neither my brother nor my sisters _____ going to the party tonight.', options: ['are', 'is', 'am', 'be'], correct: 'are', explanation: 'With "Neither... nor...", the verb agrees with the noun closest to it (sisters -> are).' },
+            { id: 'g_n_14', stage: 'grammar', difficulty: 'Normal', text: 'It is important _____ English every day to improve your skills.', options: ['to practice', 'practicing', 'practice', 'practiced'], correct: 'to practice', explanation: 'The structure "It is + adjective" is followed by a to-infinitive.' },
+            { id: 'g_n_15', stage: 'grammar', difficulty: 'Normal', text: 'I am not sure if it will rain tomorrow, but if it _____, I will stay home.', options: ['does', 'will', 'do', 'is'], correct: 'does', explanation: 'In conditional clauses, use the present simple ("does") for future possibilities.' },
+            { id: 'g_n_16', stage: 'grammar', difficulty: 'Normal', text: 'The man _____ I met at the party yesterday is a famous actor.', options: ['whom', 'which', 'whose', 'where'], correct: 'whom', explanation: '"Whom" acts as the object of the relative clause (I met him).' },
+            { id: 'g_n_17', stage: 'grammar', difficulty: 'Normal', text: 'We had our house _____ last year because it looked too old.', options: ['painted', 'paint', 'to paint', 'painting'], correct: 'painted', explanation: 'The causative structure "have something done" uses the past participle.' },
+            { id: 'g_n_18', stage: 'grammar', difficulty: 'Normal', text: 'He is strong enough _____ that heavy box by himself.', options: ['to lift', 'lifting', 'lift', 'lifted'], correct: 'to lift', explanation: '"Enough" is followed by a to-infinitive.' },
+            { id: 'g_n_19', stage: 'grammar', difficulty: 'Normal', text: 'By this time next year, she _____ from the university.', options: ['will have graduated', 'will graduate', 'graduates', 'has graduated'], correct: 'will have graduated', explanation: '"By + future time" requires the future perfect tense.' },
+            { id: 'g_n_20', stage: 'grammar', difficulty: 'Normal', text: 'I regret _____ you that the trip has been canceled.', options: ['to tell', 'telling', 'tell', 'told'], correct: 'to tell', explanation: '"Regret to tell/inform" is used when delivering bad news.' },
+
+            // GRAMMAR - HARD
+            { id: 'g_h_1', stage: 'grammar', difficulty: 'Hard', text: '_____ she was extremely exhausted, she forced herself to keep studying for the CAP exam.', options: ['Although', 'Because', 'Therefore', 'Since'], correct: 'Although', explanation: '"Although" introduces a contrast between being exhausted and continuing to study.' },
+            { id: 'g_h_2', stage: 'grammar', difficulty: 'Hard', text: 'Scarcely _____ the room when the phone started ringing.', options: ['had he entered', 'he had entered', 'did he enter', 'he entered'], correct: 'had he entered', explanation: 'When a sentence starts with negative adverbs like "Scarcely", subject-auxiliary inversion is required (had he entered).' },
+            { id: 'g_h_3', stage: 'grammar', difficulty: 'Hard', text: 'The teacher demanded that the student _____ his assignment by Friday.', options: ['submit', 'submits', 'submitted', 'submitting'], correct: 'submit', explanation: 'Verbs of demand/suggestion take the subjunctive mood, which uses the base form of the verb.' },
+            { id: 'g_h_4', stage: 'grammar', difficulty: 'Hard', text: 'If I _____ you, I would apologize to her immediately.', options: ['were', 'am', 'was', 'have been'], correct: 'were', explanation: 'In second conditional sentences (hypothetical situations), "were" is used for all subjects.' },
+            { id: 'g_h_5', stage: 'grammar', difficulty: 'Hard', text: 'Not only _____ the guitar well, but he also writes his own songs.', options: ['does he play', 'he plays', 'he played', 'did he play'], correct: 'does he play', explanation: 'Starting a sentence with "Not only" requires inversion of the subject and auxiliary verb.' },
+            { id: 'g_h_6', stage: 'grammar', difficulty: 'Hard', text: 'He spoke as if he _____ everything about the plan, but he actually knew nothing.', options: ['knew', 'knows', 'has known', 'know'], correct: 'knew', explanation: '"As if" indicating an unreal or untrue situation in the present takes the past tense (knew).' },
+            { id: 'g_h_7', stage: 'grammar', difficulty: 'Hard', text: '_____ the bad weather, the outdoor concert was completely canceled.', options: ['Due to', 'Because', 'Since', 'Although'], correct: 'Due to', explanation: '"Due to" is a preposition followed by a noun phrase, whereas "Because" requires a full clause.' },
+            { id: 'g_h_8', stage: 'grammar', difficulty: 'Hard', text: 'It is essential that every passenger _____ their seatbelt during takeoff.', options: ['fasten', 'fastens', 'fastened', 'fastening'], correct: 'fasten', explanation: 'Adjectives like "essential" take a "that" clause with the subjunctive mood (base verb).' },
+            { id: 'g_h_9', stage: 'grammar', difficulty: 'Hard', text: 'Seldom _____ such a magnificent performance in my entire life.', options: ['have I seen', 'I have seen', 'did I see', 'I saw'], correct: 'have I seen', explanation: 'Starting with a negative adverb (Seldom) requires auxiliary inversion (have I seen).' },
+            { id: 'g_h_10', stage: 'grammar', difficulty: 'Hard', text: 'Had I known the weather would be so bad, I _____ my umbrella.', options: ['would have brought', 'would bring', 'brought', 'had brought'], correct: 'would have brought', explanation: 'This is an inverted third conditional (If I had known -> Had I known). The main clause needs "would have + V3".' },
+            { id: 'g_h_11', stage: 'grammar', difficulty: 'Hard', text: 'He speaks English fluently as if he _____ a native speaker.', options: ['were', 'is', 'has been', 'had been'], correct: 'were', explanation: '"As if" for an unreal present situation takes the subjunctive "were" for all pronouns.' },
+            { id: 'g_h_12', stage: 'grammar', difficulty: 'Hard', text: 'No sooner _____ the house than it started to pour.', options: ['had we left', 'we had left', 'did we leave', 'we left'], correct: 'had we left', explanation: '"No sooner" at the start requires subject-auxiliary inversion, typically past perfect (had we left).' },
+            { id: 'g_h_13', stage: 'grammar', difficulty: 'Hard', text: 'The committee recommended that the new policy _____ immediately.', options: ['be implemented', 'is implemented', 'will be implemented', 'implements'], correct: 'be implemented', explanation: 'Verbs like "recommend" take the subjunctive mood (base form) in a that-clause. Passive voice requires "be + V3".' },
+            { id: 'g_h_14', stage: 'grammar', difficulty: 'Hard', text: '_____, he could not solve the complex mathematical puzzle.', options: ['Smart as he was', 'As he was smart', 'Smart although he was', 'Because he was smart'], correct: 'Smart as he was', explanation: 'The inversion "Adjective + as + subject + verb" creates a concessive clause meaning "Although he was smart".' },
+            { id: 'g_h_15', stage: 'grammar', difficulty: 'Hard', text: 'Only after the test was over _____ how easy it actually was.', options: ['did she realize', 'she realized', 'she did realize', 'had she realized'], correct: 'did she realize', explanation: 'Starting a sentence with "Only after" triggers subject-auxiliary inversion in the main clause.' },
+            { id: 'g_h_16', stage: 'grammar', difficulty: 'Hard', text: 'The manager, along with his assistants, _____ attending the international conference next week.', options: ['is', 'are', 'have been', 'were'], correct: 'is', explanation: 'Phrases with "along with" do not make the subject plural. The verb agrees with "The manager" (singular).' },
+            { id: 'g_h_17', stage: 'grammar', difficulty: 'Hard', text: 'It was not until midnight _____ the loud music from the neighbor\'s house stopped.', options: ['that', 'when', 'which', 'where'], correct: 'that', explanation: 'The cleft sentence structure is "It was not until [time] THAT [clause]".' },
+            { id: 'g_h_18', stage: 'grammar', difficulty: 'Hard', text: '_____ for his quick action, the building would have burned down entirely.', options: ['Had it not been', 'If it was not', 'Unless it were', 'But'], correct: 'Had it not been', explanation: 'This is an inverted form of "If it had not been for...", used in past hypothetical conditionals.' },
+            { id: 'g_h_19', stage: 'grammar', difficulty: 'Hard', text: 'Whoever _____ this mess is going to have to clean it up before the guests arrive.', options: ['made', 'make', 'making', 'to make'], correct: 'made', explanation: '"Whoever" acts as a singular third-person subject, taking the simple past verb here.' },
+            { id: 'g_h_20', stage: 'grammar', difficulty: 'Hard', text: 'The painting, _____ was discovered in an old attic, turned out to be a masterpiece.', options: ['which', 'that', 'what', 'it'], correct: 'which', explanation: 'In non-defining relative clauses (separated by commas), use "which", not "that".' }
+        ];
+
+        // --- Helper: Shuffle Array ---
+        const shuffleArray = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        // --- Main App Component ---
+        const App = () => {
+            const [view, setView] = useState('start'); // start, setup, game, results, teacher
+            const [mode, setMode] = useState('individual'); // individual, competition
+            const [players, setPlayers] = useState([]);
+            const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+            
+            // Game State
+            const [questionsBank, setQuestionsBank] = useState(() => {
+                const saved = localStorage.getItem('capQuestions');
+                return saved ? JSON.parse(saved) : initialQuestions;
+            });
+            
+            // Dual-Tracking for used questions
+            const [globalUsedIds, setGlobalUsedIds] = useState(() => {
+                const saved = localStorage.getItem('capGlobalUsedQuestions');
+                return saved ? new Set(JSON.parse(saved)) : new Set();
+            });
+            const [sessionUsedIds, setSessionUsedIds] = useState(new Set());
+            
+            const [currentStage, setCurrentStage] = useState('scenario'); // scenario, grammar
+            const [questionCount, setQuestionCount] = useState(1); // 1 to 10 per stage
+            const [currentQuestion, setCurrentQuestion] = useState(null);
+            const [shuffledOptions, setShuffledOptions] = useState([]);
+            const [isWaitingForDifficulty, setIsWaitingForDifficulty] = useState(false);
+            const [timeLeft, setTimeLeft] = useState(30);
+            const [timerActive, setTimerActive] = useState(false);
+            const [showTransition, setShowTransition] = useState(false);
+            const [transitionMessage, setTransitionMessage] = useState('');
+
+            // Refs for Timer
+            const timerRef = useRef(null);
+            
+            const QUESTIONS_PER_STAGE = 10;
+
+            // Save question bank to local storage on change
+            useEffect(() => {
+                localStorage.setItem('capQuestions', JSON.stringify(questionsBank));
+            }, [questionsBank]);
+            
+            // Save global used questions history
+            useEffect(() => {
+                localStorage.setItem('capGlobalUsedQuestions', JSON.stringify([...globalUsedIds]));
+            }, [globalUsedIds]);
+
+            // Timer Effect
+            useEffect(() => {
+                if (timerActive && timeLeft > 0) {
+                    timerRef.current = setTimeout(() => setTimeLeft(t => t - 1), 1000);
+                } else if (timerActive && timeLeft === 0) {
+                    handleAnswerTimeout();
+                }
+                return () => clearTimeout(timerRef.current);
+            }, [timeLeft, timerActive]);
+
+            const startGame = (gameMode, playerNames) => {
+                setMode(gameMode);
+                const newPlayers = playerNames.map((name, i) => ({
+                    id: i,
+                    name: name || `Player ${i+1}`,
+                    score: 0,
+                    history: [], // { question, answer, isCorrect, points }
+                    nextDifficulty: 'Easy' // Start every stage at Easy
+                }));
+                setPlayers(newPlayers);
+                setCurrentPlayerIndex(0);
+                setCurrentStage('scenario');
+                setQuestionCount(1);
+                
+                // Reset session tracking, keep global tracking intact
+                setSessionUsedIds(new Set()); 
+                
+                setView('game');
+                
+                // Load first question for player 1
+                loadQuestion('scenario', 'Easy', globalUsedIds, new Set());
+            };
+
+            const loadQuestion = (stage, difficulty, currentGlobal = globalUsedIds, currentSession = sessionUsedIds) => {
+                const categoryQs = questionsBank.filter(q => q.stage === stage && q.difficulty === difficulty);
+                
+                // 1. Try to find a completely unique question (Not used globally, not used in this session)
+                let available = categoryQs.filter(q => !currentGlobal.has(q.id) && !currentSession.has(q.id));
+                
+                let nextGlobal = new Set(currentGlobal);
+                let nextSession = new Set(currentSession);
+
+                // 2. If the global bank for this category is exhausted, clear this category's global history
+                if (available.length === 0) {
+                    categoryQs.forEach(q => nextGlobal.delete(q.id));
+                    available = categoryQs.filter(q => !nextGlobal.has(q.id) && !nextSession.has(q.id));
+                }
+
+                // 3. If STILL exhausted (the bank is too small for a single session), clear the session history for this category
+                if (available.length === 0) {
+                    categoryQs.forEach(q => nextSession.delete(q.id));
+                    available = categoryQs.filter(q => !nextGlobal.has(q.id) && !nextSession.has(q.id));
+                }
+
+                const selectedQ = available[Math.floor(Math.random() * available.length)];
+
+                if(selectedQ) {
+                    setCurrentQuestion(selectedQ);
+                    setShuffledOptions(shuffleArray(selectedQ.options));
+                    
+                    // Update tracking sets
+                    nextGlobal.add(selectedQ.id);
+                    nextSession.add(selectedQ.id);
+                    setGlobalUsedIds(nextGlobal);
+                    setSessionUsedIds(nextSession);
+                    
+                    setTimeLeft(difficulty === 'Hard' ? 40 : 30);
+                    setTimerActive(true);
+                    setIsWaitingForDifficulty(false);
+                }
+            };
+
+            const handleAnswerTimeout = () => {
+                handleAnswer(null); // null means timeout/wrong
+            };
+
+            const handleAnswer = (selectedOption) => {
+                setTimerActive(false);
+                clearTimeout(timerRef.current);
+
+                const isCorrect = selectedOption === currentQuestion.correct;
+                let points = 0;
+                if (isCorrect) {
+                    if (currentQuestion.difficulty === 'Easy') points = 1;
+                    if (currentQuestion.difficulty === 'Normal') points = 3;
+                    if (currentQuestion.difficulty === 'Hard') points = 5;
+                }
+
+                // Update player history silently
+                const updatedPlayers = [...players];
+                updatedPlayers[currentPlayerIndex].history.push({
+                    question: currentQuestion,
+                    answer: selectedOption || 'No Answer (Timeout)',
+                    isCorrect,
+                    points
+                });
+                updatedPlayers[currentPlayerIndex].score += points;
+
+                if (isCorrect) {
+                    // Correct -> Ask for next difficulty
+                    setPlayers(updatedPlayers);
+                    setIsWaitingForDifficulty(true);
+                } else {
+                    // Incorrect -> Auto reset to Easy, move on
+                    updatedPlayers[currentPlayerIndex].nextDifficulty = 'Easy';
+                    setPlayers(updatedPlayers);
+                    proceedToNextTurn(updatedPlayers);
+                }
+            };
+
+            const handleDifficultySelection = (diff) => {
+                const updatedPlayers = [...players];
+                updatedPlayers[currentPlayerIndex].nextDifficulty = diff;
+                setPlayers(updatedPlayers);
+                setIsWaitingForDifficulty(false);
+                proceedToNextTurn(updatedPlayers);
+            };
+
+            const proceedToNextTurn = (currentPlayersList) => {
+                let nextPlayerIdx = currentPlayerIndex;
+                let nextCount = questionCount;
+                let nextStage = currentStage;
+
+                if (mode === 'competition') {
+                    // Switch player
+                    if (currentPlayerIndex === 0) {
+                        nextPlayerIdx = 1;
+                    } else {
+                        nextPlayerIdx = 0;
+                        nextCount++; // Both played a round
+                    }
+                } else {
+                    nextCount++;
+                }
+
+                // Check stage completion
+                if (nextCount > QUESTIONS_PER_STAGE) {
+                    if (nextStage === 'scenario') {
+                        // Move to grammar
+                        nextStage = 'grammar';
+                        nextCount = 1;
+                        nextPlayerIdx = 0;
+                        // Reset everyone to Easy for new stage
+                        currentPlayersList.forEach(p => p.nextDifficulty = 'Easy');
+                        
+                        setShowTransition(true);
+                        setTransitionMessage("Great job! Now starting the Grammar Challenge.");
+                        
+                        setTimeout(() => {
+                            setShowTransition(false);
+                            setCurrentStage(nextStage);
+                            setQuestionCount(nextCount);
+                            setCurrentPlayerIndex(nextPlayerIdx);
+                            loadQuestion(nextStage, currentPlayersList[nextPlayerIdx].nextDifficulty);
+                        }, 2500);
+                        return;
+                    } else {
+                        // Game Over
+                        finishGame(currentPlayersList);
+                        return;
+                    }
+                }
+
+                // Normal Next Turn Transition
+                if (mode === 'competition' && nextPlayerIdx !== currentPlayerIndex) {
+                    setShowTransition(true);
+                    setTransitionMessage(`Pass the device to ${currentPlayersList[nextPlayerIdx].name}`);
+                    setTimeout(() => {
+                        setShowTransition(false);
+                        setCurrentStage(nextStage);
+                        setQuestionCount(nextCount);
+                        setCurrentPlayerIndex(nextPlayerIdx);
+                        loadQuestion(nextStage, currentPlayersList[nextPlayerIdx].nextDifficulty);
+                    }, 2000);
+                } else {
+                    setCurrentStage(nextStage);
+                    setQuestionCount(nextCount);
+                    setCurrentPlayerIndex(nextPlayerIdx);
+                    loadQuestion(nextStage, currentPlayersList[nextPlayerIdx].nextDifficulty);
+                }
+            };
+
+            const finishGame = (finalPlayers) => {
+                // Save records
+                const records = JSON.parse(localStorage.getItem('capRecords') || '[]');
+                const newRecord = {
+                    date: new Date().toISOString(),
+                    mode,
+                    players: finalPlayers
+                };
+                records.push(newRecord);
+                localStorage.setItem('capRecords', JSON.stringify(records));
+                
+                setView('results');
+            };
+
+            // --- Sub-Components Rendering ---
+
+            const StartScreen = () => (
+                <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+CjxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgZmlsbD0iI2YwZmRmNCI+PC9yZWN0Pgo8Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSIyIiBmaWxsPSIjZGNmY2U3Ij48L2NpcmNsZT4KPC9zdmc+')]">
+                    <div className="bg-white p-8 md:p-12 rounded-3xl shadow-xl max-w-2xl w-full text-center border-4 border-green-100">
+                        <div className="flex justify-center mb-6 text-green-500">
+                            <Icon name="graduation-cap" className="w-20 h-20" />
+                        </div>
+                        <h1 className="text-4xl md:text-5xl font-black text-gray-800 mb-4 tracking-tight">
+                            English Challenge
+                        </h1>
+                        <h2 className="text-xl md:text-2xl font-bold text-green-600 mb-10 uppercase tracking-widest">
+                            Vocabulary & Grammar
+                        </h2>
+                        
+                        <div className="space-y-4 flex flex-col items-center">
+                            <button 
+                                onClick={() => setView('setup-individual')}
+                                className="w-full max-w-md bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-6 rounded-2xl text-xl btn-hover transition-all flex items-center justify-center gap-3 shadow-lg shadow-blue-500/30"
+                            >
+                                <Icon name="user" /> Start Individual Practice
+                            </button>
+                            
+                            <button 
+                                onClick={() => setView('setup-competition')}
+                                className="w-full max-w-md bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-6 rounded-2xl text-xl btn-hover transition-all flex items-center justify-center gap-3 shadow-lg shadow-orange-500/30"
+                            >
+                                <Icon name="swords" /> Start Competition Mode
+                            </button>
+                        </div>
+
+                        <button 
+                            onClick={() => setView('teacher')}
+                            className="mt-12 text-sm text-gray-400 hover:text-gray-600 font-semibold underline decoration-dotted"
+                        >
+                            Teacher Portal
+                        </button>
+                    </div>
+                </div>
+            );
+
+            const SetupScreen = ({ setupMode }) => {
+                const [p1, setP1] = useState('');
+                const [p2, setP2] = useState('');
+
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-4">
+                        <div className="bg-white p-8 rounded-3xl shadow-xl max-w-md w-full border-2 border-gray-100">
+                            <h2 className="text-3xl font-black mb-6 text-gray-800 text-center">
+                                {setupMode === 'individual' ? 'Solo Setup' : 'Versus Setup'}
+                            </h2>
+                            <div className="space-y-6">
+                                <div>
+                                    <label className="block text-gray-700 font-bold mb-2">Player 1 Name:</label>
+                                    <input 
+                                        type="text" 
+                                        className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-lg focus:border-green-500 focus:outline-none english-font"
+                                        placeholder="Enter name"
+                                        value={p1}
+                                        onChange={e => setP1(e.target.value)}
+                                        maxLength="15"
+                                    />
+                                </div>
+                                {setupMode === 'competition' && (
+                                    <div>
+                                        <label className="block text-gray-700 font-bold mb-2">Player 2 Name:</label>
+                                        <input 
+                                            type="text" 
+                                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-lg focus:border-orange-500 focus:outline-none english-font"
+                                            placeholder="Enter name"
+                                            value={p2}
+                                            onChange={e => setP2(e.target.value)}
+                                            maxLength="15"
+                                        />
+                                    </div>
+                                )}
+                                <button 
+                                    onClick={() => startGame(setupMode, setupMode === 'individual' ? [p1] : [p1, p2])}
+                                    className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl btn-hover transition-all shadow-lg shadow-green-500/30 mt-4"
+                                >
+                                    Let's Go!
+                                </button>
+                                <button onClick={() => setView('start')} className="w-full text-gray-500 font-semibold py-2 hover:text-gray-700">Back</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const GameScreen = () => {
+                if (showTransition) {
+                    return (
+                        <div className="min-h-screen flex items-center justify-center p-4 bg-green-500 text-white text-center">
+                            <div className="animate-bounce">
+                                <h2 className="text-4xl md:text-5xl font-black mb-4">{transitionMessage}</h2>
+                                <p className="text-xl opacity-80">Get ready...</p>
+                            </div>
+                        </div>
+                    );
+                }
+
+                const player = players[currentPlayerIndex];
+
+                return (
+                    <div className="min-h-screen flex flex-col p-4 md:p-8">
+                        {/* Header */}
+                        <div className="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm mb-6 border-b-4 border-gray-200">
+                            <div>
+                                <span className={`font-black text-xl px-4 py-1 rounded-full ${currentPlayerIndex === 0 ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
+                                    {player.name}'s Turn
+                                </span>
+                            </div>
+                            <div className="text-center font-bold text-gray-600">
+                                <div className="text-sm uppercase tracking-wider">{currentStage === 'scenario' ? 'Stage A: Scenario' : 'Stage B: Grammar'}</div>
+                                <div className="text-xl">Question {questionCount} / {QUESTIONS_PER_STAGE}</div>
+                            </div>
+                            <div className={`text-2xl font-black flex items-center gap-2 ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-gray-700'}`}>
+                                <Icon name="timer" /> {timeLeft}s
+                            </div>
+                        </div>
+
+                        {/* Main Play Area */}
+                        <div className="flex-1 max-w-4xl w-full mx-auto bg-white rounded-3xl shadow-xl p-6 md:p-12 flex flex-col justify-center border border-gray-100">
+                            
+                            {/* Difficulty Tag */}
+                            <div className="flex justify-center mb-6">
+                                <span className={`px-4 py-1 rounded-full text-sm font-bold uppercase tracking-wider border-2 
+                                    ${currentQuestion.difficulty === 'Easy' ? 'border-green-200 bg-green-50 text-green-700' : 
+                                      currentQuestion.difficulty === 'Normal' ? 'border-yellow-200 bg-yellow-50 text-yellow-700' : 
+                                      'border-red-200 bg-red-50 text-red-700'}`}>
+                                    Level: {currentQuestion.difficulty}
+                                </span>
+                            </div>
+
+                            {/* Question */}
+                            <h3 className="text-2xl md:text-3xl font-semibold mb-10 text-gray-800 leading-relaxed english-font text-center">
+                                {currentQuestion.text}
+                            </h3>
+
+                            {/* Options or Difficulty Selector */}
+                            {!isWaitingForDifficulty ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {shuffledOptions.map((opt, i) => (
+                                        <button 
+                                            key={i}
+                                            onClick={() => handleAnswer(opt)}
+                                            className="w-full text-left bg-gray-50 hover:bg-green-50 border-2 border-gray-200 hover:border-green-400 p-5 rounded-2xl text-xl font-medium text-gray-700 transition-all btn-hover english-font flex items-center gap-4 group"
+                                        >
+                                            <span className="bg-gray-200 group-hover:bg-green-200 text-gray-600 group-hover:text-green-800 w-10 h-10 rounded-full flex items-center justify-center font-bold shrink-0">
+                                                {String.fromCharCode(65 + i)}
+                                            </span>
+                                            {opt}
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="bg-blue-50 border-4 border-blue-200 p-8 rounded-3xl text-center animate-fade-in">
+                                    <h4 className="text-2xl font-black text-blue-800 mb-6 flex items-center justify-center gap-3">
+                                        <Icon name="check-circle" className="text-green-500 w-8 h-8" />
+                                        Correct! Choose your next level:
+                                    </h4>
+                                    <div className="flex flex-col md:flex-row gap-4 justify-center">
+                                        <button onClick={() => handleDifficultySelection('Easy')} className="px-6 py-4 bg-green-100 hover:bg-green-200 text-green-800 font-bold rounded-xl text-lg transition-colors border-2 border-green-300">Easy</button>
+                                        <button onClick={() => handleDifficultySelection('Normal')} className="px-6 py-4 bg-yellow-100 hover:bg-yellow-200 text-yellow-800 font-bold rounded-xl text-lg transition-colors border-2 border-yellow-300">Normal</button>
+                                        <button onClick={() => handleDifficultySelection('Hard')} className="px-6 py-4 bg-red-100 hover:bg-red-200 text-red-800 font-bold rounded-xl text-lg transition-colors border-2 border-red-300">Hard</button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            };
+
+            const ResultsScreen = () => {
+                const resultsRef = useRef();
+
+                const downloadPDF = () => {
+                    const element = resultsRef.current;
+                    // Format names, replacing spaces with underscores to ensure a clean file name
+                    const testerNames = players.map(p => p.name.trim().replace(/\s+/g, '_')).join('_');
+                    const opt = {
+                        margin:       0.5,
+                        filename:     `English_Challenge_Report_${testerNames}.pdf`,
+                        image:        { type: 'jpeg', quality: 0.98 },
+                        html2canvas:  { scale: 2 },
+                        jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+                    };
+                    html2pdf().set(opt).from(element).save();
+                };
+
+                // Calculate stats
+                const getStats = (player) => {
+                    const total = player.history.length;
+                    const correct = player.history.filter(h => h.isCorrect).length;
+                    const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+                    return { total, correct, accuracy };
+                };
+
+                let winner = null;
+                if (mode === 'competition') {
+                    if (players[0].score > players[1].score) winner = players[0].name;
+                    else if (players[1].score > players[0].score) winner = players[1].name;
+                    else winner = "It's a Tie!";
+                }
+
+                return (
+                    <div className="min-h-screen p-4 md:p-8 flex flex-col items-center">
+                        <div className="w-full max-w-4xl flex justify-between items-center mb-6 no-print">
+                            <button onClick={() => setView('start')} className="px-4 py-2 bg-gray-200 hover:bg-gray-300 font-bold rounded-lg transition-colors flex items-center">
+                                <Icon name="home" className="mr-2" /> Home
+                            </button>
+                            <button onClick={downloadPDF} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition-colors shadow-lg flex items-center">
+                                <Icon name="download" className="mr-2" /> Download PDF
+                            </button>
+                        </div>
+
+                        <div ref={resultsRef} className="bg-white w-full max-w-4xl rounded-xl shadow-lg p-8 md:p-12 result-container">
+                            <h2 className="text-4xl font-black text-center text-gray-800 mb-2">Game Results</h2>
+                            <p className="text-center text-gray-500 mb-8 border-b pb-4">English Challenge: Vocabulary & Grammar</p>
+                            
+                            {mode === 'competition' && (
+                                <div className="bg-yellow-100 border-4 border-yellow-300 p-6 rounded-2xl text-center mb-10">
+                                    <h3 className="text-3xl font-black text-yellow-800">🏆 Winner: {winner} 🏆</h3>
+                                    <p className="text-yellow-700 mt-2 font-bold">Great job to both players!</p>
+                                </div>
+                            )}
+
+                            {players.map((player, pIdx) => {
+                                const stats = getStats(player);
+                                const isPerfect = stats.accuracy === 100;
+
+                                return (
+                                    <div key={pIdx} className="mb-12 page-break">
+                                        <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 mb-6 flex justify-between items-center">
+                                            <h3 className="text-2xl font-black text-gray-800">{player.name}'s Report</h3>
+                                            <div className="text-right">
+                                                <div className="text-sm text-gray-500 font-bold uppercase">Accuracy Rate</div>
+                                                <div className="text-3xl font-black text-green-600">{stats.accuracy}%</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-6">
+                                            {isPerfect && (
+                                                <div className="bg-green-100 text-green-800 p-6 rounded-xl border border-green-200 text-center font-bold text-xl flex items-center justify-center gap-3 mb-6">
+                                                    <Icon name="star" className="fill-green-500" /> Excellent! No corrections are needed.
+                                                </div>
+                                            )}
+                                            
+                                            <h4 className="text-xl font-bold text-gray-700 border-b-2 border-gray-100 pb-2">Detailed Review</h4>
+                                            {player.history.map((h, i) => (
+                                                <div key={i} className={`p-5 rounded-xl border-l-4 ${h.isCorrect ? 'border-green-500 bg-green-50/30' : 'border-red-500 bg-red-50'}`}>
+                                                    <div className="flex gap-3 mb-2">
+                                                        <div className="mt-1">
+                                                            {h.isCorrect ? <Icon name="check" className="text-green-500" /> : <Icon name="x" className="text-red-500" />}
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <div className="text-sm font-bold text-gray-500 mb-1">
+                                                                Q{i+1} • {h.question.stage === 'scenario' ? 'Scenario' : 'Grammar'} • {h.question.difficulty}
+                                                            </div>
+                                                            <p className="font-semibold text-lg text-gray-800 english-font mb-2">{h.question.text}</p>
+                                                            
+                                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm english-font">
+                                                                {h.isCorrect ? (
+                                                                    <div className="p-2 rounded bg-green-100 text-green-800">
+                                                                        <span className="font-bold opacity-50">Correct Answer:</span> {h.question.correct}
+                                                                    </div>
+                                                                ) : (
+                                                                    <>
+                                                                        <div className="p-2 rounded bg-gray-100 text-gray-600 line-through">
+                                                                            <span className="font-bold opacity-50">Your Answer:</span> {h.answer}
+                                                                        </div>
+                                                                        <div className="p-2 rounded bg-green-100 text-green-800 font-bold">
+                                                                            <span className="opacity-50">Correct Answer:</span> {h.question.correct}
+                                                                        </div>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                            
+                                                            {!h.isCorrect && (
+                                                                <div className="mt-3 p-3 bg-white border border-red-100 rounded text-gray-700 text-sm italic">
+                                                                    <span className="font-bold">Explanation:</span> {h.question.explanation}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                );
+            };
+
+            const TeacherDashboard = () => {
+                const [isAuthenticated, setIsAuthenticated] = useState(false);
+                const [passwordInput, setPasswordInput] = useState('');
+                const [loginError, setLoginError] = useState('');
+
+                const [tab, setTab] = useState('bank'); // bank, records
+                const [records, setRecords] = useState([]);
+                
+                // Form State
+                const [newQStage, setNewQStage] = useState('scenario');
+                const [newQText, setNewQText] = useState('');
+                const [newQOpt1, setNewQOpt1] = useState('');
+                const [newQOpt2, setNewQOpt2] = useState('');
+                const [newQOpt3, setNewQOpt3] = useState('');
+                const [newQOpt4, setNewQOpt4] = useState('');
+                const [newQCorrect, setNewQCorrect] = useState('1'); // 1-4
+                const [newQExp, setNewQExp] = useState('');
+
+                const handleLogin = (e) => {
+                    e.preventDefault();
+                    if (passwordInput === 'password') {
+                        setIsAuthenticated(true);
+                        setLoginError('');
+                    } else {
+                        setLoginError('Incorrect password. Please try again.');
+                        setPasswordInput('');
+                    }
+                };
+
+                useEffect(() => {
+                    const loadedRecords = JSON.parse(localStorage.getItem('capRecords') || '[]');
+                    setRecords(loadedRecords.reverse()); // newest first
+                }, []);
+
+                const handleAddQuestion = (e) => {
+                    e.preventDefault();
+                    if (!newQText || !newQOpt1 || !newQOpt2 || !newQOpt3 || !newQOpt4) return alert("Fill all fields");
+                    
+                    const options = [newQOpt1, newQOpt2, newQOpt3, newQOpt4];
+                    const correctText = options[parseInt(newQCorrect) - 1];
+                    
+                    // Simple logic for difficulty assignment based on rules
+                    // Realistically an AI would do this, but here we simulate it based on length/keywords
+                    let assignedDifficulty = 'Normal';
+                    if (newQText.length < 50 && options.every(o => o.length < 8)) assignedDifficulty = 'Easy';
+                    if (newQText.length > 120 || newQText.includes('Although') || newQText.includes('imply')) assignedDifficulty = 'Hard';
+
+                    const newQuestion = {
+                        id: `custom_${Date.now()}`,
+                        stage: newQStage,
+                        difficulty: assignedDifficulty,
+                        text: newQText,
+                        options: options,
+                        correct: correctText,
+                        explanation: newQExp || 'Teacher added question.'
+                    };
+
+                    setQuestionsBank([newQuestion, ...questionsBank]);
+                    alert(`Question added! Auto-classified as: ${assignedDifficulty}`);
+                    
+                    // Reset
+                    setNewQText(''); setNewQOpt1(''); setNewQOpt2(''); setNewQOpt3(''); setNewQOpt4(''); setNewQExp('');
+                };
+
+                const deleteQuestion = (id) => {
+                    if (confirm('Are you sure you want to delete this question?')) {
+                        setQuestionsBank(questionsBank.filter(q => q.id !== id));
+                    }
+                };
+
+                const generateAIQuestions = () => {
+                    const aiGenerated = [
+                        { id: `ai_${Date.now()}_1`, stage: 'scenario', difficulty: 'Hard', text: 'Despite the team\'s tremendous effort in the final quarter, the opposing captain\'s strategic plays rendered their comeback impossible. The team likely felt ____.', options: ['defeated but proud', 'indifferent', 'arrogant', 'completely thrilled'], correct: 'defeated but proud', explanation: 'AI Gen: Losing after a "tremendous effort" usually results in feeling "defeated but proud".' },
+                        { id: `ai_${Date.now()}_2`, stage: 'grammar', difficulty: 'Normal', text: 'I am not used _____ up so early in the morning.', options: ['to waking', 'to wake', 'waking', 'wake'], correct: 'to waking', explanation: 'AI Gen: "Be used to" is followed by a gerund.' }
+                    ];
+                    setQuestionsBank([...aiGenerated, ...questionsBank]);
+                    alert('Successfully generated and added 2 new questions matching CAP guidelines!');
+                };
+
+                if (!isAuthenticated) {
+                    return (
+                        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-gray-50">
+                            <div className="bg-white p-8 rounded-3xl shadow-xl max-w-sm w-full border-2 border-gray-100">
+                                <div className="flex justify-center mb-6 text-gray-800">
+                                    <Icon name="lock" className="w-16 h-16" />
+                                </div>
+                                <h2 className="text-2xl font-black mb-6 text-center text-gray-800">Teacher Login</h2>
+                                <form onSubmit={handleLogin} className="space-y-4">
+                                    <div>
+                                        <input 
+                                            type="password" 
+                                            placeholder="Enter Password" 
+                                            value={passwordInput}
+                                            onChange={(e) => setPasswordInput(e.target.value)}
+                                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-lg focus:border-gray-800 focus:outline-none english-font"
+                                        />
+                                        {loginError && <p className="text-red-500 text-sm mt-2 font-bold text-center">{loginError}</p>}
+                                    </div>
+                                    <button type="submit" className="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 rounded-xl transition-colors shadow-lg">
+                                        Access Portal
+                                    </button>
+                                    <button type="button" onClick={() => setView('start')} className="w-full text-gray-500 font-semibold py-2 hover:text-gray-700">
+                                        Return to Home
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    );
+                }
+
+                return (
+                    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden flex flex-col md:flex-row min-h-[80vh]">
+                            {/* Sidebar */}
+                            <div className="bg-gray-800 text-white w-full md:w-64 p-6 flex flex-col">
+                                <h2 className="text-2xl font-black mb-8 border-b border-gray-700 pb-4"><Icon name="settings" className="inline mr-2" /> Admin</h2>
+                                <button onClick={() => setTab('bank')} className={`text-left py-3 px-4 rounded mb-2 font-bold ${tab === 'bank' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>Question Bank</button>
+                                <button onClick={() => setTab('records')} className={`text-left py-3 px-4 rounded mb-auto font-bold ${tab === 'records' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>Testing Records</button>
+                                <button onClick={() => setView('start')} className="mt-8 text-left py-3 px-4 text-gray-400 hover:text-white transition">← Exit Portal</button>
+                            </div>
+
+                            {/* Content */}
+                            <div className="flex-1 p-6 md:p-10 overflow-y-auto max-h-[90vh]">
+                                {tab === 'bank' && (
+                                    <div>
+                                        <div className="flex justify-between items-center mb-8">
+                                            <h3 className="text-3xl font-black text-gray-800">Question Management ({questionsBank.length})</h3>
+                                            <button onClick={generateAIQuestions} className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-bold shadow-lg flex items-center gap-2">
+                                                <Icon name="sparkles" /> Expand Bank (AI)
+                                            </button>
+                                        </div>
+
+                                        {/* Add Form */}
+                                        <div className="bg-gray-100 p-6 rounded-xl mb-8 border border-gray-200">
+                                            <h4 className="font-bold text-lg mb-4">Add New Question</h4>
+                                            <form onSubmit={handleAddQuestion} className="space-y-4">
+                                                <div className="flex gap-4">
+                                                    <select value={newQStage} onChange={e => setNewQStage(e.target.value)} className="p-2 rounded border w-1/3">
+                                                        <option value="scenario">Stage A (Scenario)</option>
+                                                        <option value="grammar">Stage B (Grammar)</option>
+                                                    </select>
+                                                    <input required type="text" placeholder="Question Text" value={newQText} onChange={e => setNewQText(e.target.value)} className="p-2 rounded border flex-1" />
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-4">
+                                                    <input required type="text" placeholder="Option 1" value={newQOpt1} onChange={e => setNewQOpt1(e.target.value)} className="p-2 rounded border" />
+                                                    <input required type="text" placeholder="Option 2" value={newQOpt2} onChange={e => setNewQOpt2(e.target.value)} className="p-2 rounded border" />
+                                                    <input required type="text" placeholder="Option 3" value={newQOpt3} onChange={e => setNewQOpt3(e.target.value)} className="p-2 rounded border" />
+                                                    <input required type="text" placeholder="Option 4" value={newQOpt4} onChange={e => setNewQOpt4(e.target.value)} className="p-2 rounded border" />
+                                                </div>
+                                                <div className="flex gap-4">
+                                                    <select value={newQCorrect} onChange={e => setNewQCorrect(e.target.value)} className="p-2 rounded border w-1/4">
+                                                        <option value="1">Option 1 is Correct</option>
+                                                        <option value="2">Option 2 is Correct</option>
+                                                        <option value="3">Option 3 is Correct</option>
+                                                        <option value="4">Option 4 is Correct</option>
+                                                    </select>
+                                                    <input type="text" placeholder="Explanation (Optional)" value={newQExp} onChange={e => setNewQExp(e.target.value)} className="p-2 rounded border flex-1" />
+                                                    <button type="submit" className="bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-2 rounded">Add</button>
+                                                </div>
+                                                <p className="text-xs text-gray-500 italic">* Difficulty (Easy/Normal/Hard) will be auto-classified based on content.</p>
+                                            </form>
+                                        </div>
+
+                                        {/* List */}
+                                        <div className="space-y-4">
+                                            {questionsBank.map(q => (
+                                                <div key={q.id} className="bg-white border p-4 rounded shadow-sm flex justify-between items-start">
+                                                    <div>
+                                                        <div className="flex gap-2 items-center mb-1">
+                                                            <span className="text-xs font-bold px-2 py-1 bg-gray-200 rounded uppercase">{q.stage}</span>
+                                                            <span className={`text-xs font-bold px-2 py-1 rounded uppercase ${q.difficulty === 'Easy' ? 'bg-green-100 text-green-700' : q.difficulty === 'Normal' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>{q.difficulty}</span>
+                                                        </div>
+                                                        <p className="font-semibold">{q.text}</p>
+                                                        <p className="text-sm text-gray-500 mt-1">Ans: <span className="text-green-600 font-bold">{q.correct}</span></p>
+                                                    </div>
+                                                    <button onClick={() => deleteQuestion(q.id)} className="text-red-500 hover:text-red-700 p-2"><Icon name="trash-2" /></button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {tab === 'records' && (
+                                    <div>
+                                        <h3 className="text-3xl font-black text-gray-800 mb-8">Student Testing Records</h3>
+                                        {records.length === 0 ? <p className="text-gray-500">No records found.</p> : (
+                                            <div className="space-y-6">
+                                                {records.map((r, i) => (
+                                                    <div key={i} className="bg-white border rounded-xl p-6 shadow-sm">
+                                                        <div className="flex justify-between items-center mb-4 border-b pb-2">
+                                                            <div className="font-bold text-gray-500">{new Date(r.date).toLocaleString()}</div>
+                                                            <div className="uppercase font-bold text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full">{r.mode} Mode</div>
+                                                        </div>
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                            {r.players.map((p, idx) => {
+                                                                const total = p.history.length;
+                                                                const correct = p.history.filter(h => h.isCorrect).length;
+                                                                const acc = total ? Math.round((correct/total)*100) : 0;
+                                                                return (
+                                                                    <div key={idx} className="bg-gray-50 p-4 rounded border">
+                                                                        <div className="font-black text-xl mb-2">{p.name}</div>
+                                                                        <div className="flex justify-between items-center">
+                                                                            <span className="text-gray-600 text-sm font-bold">Accuracy:</span>
+                                                                            <span className="text-2xl font-black text-green-600">{acc}%</span>
+                                                                        </div>
+                                                                    </div>
+                                                                )
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            switch (view) {
+                case 'start': return <StartScreen />;
+                case 'setup-individual': return <SetupScreen setupMode="individual" />;
+                case 'setup-competition': return <SetupScreen setupMode="competition" />;
+                case 'game': return <GameScreen />;
+                case 'results': return <ResultsScreen />;
+                case 'teacher': return <TeacherDashboard />;
+                default: return <StartScreen />;
+            }
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
